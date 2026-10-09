@@ -405,20 +405,22 @@ Buka folder `coda-suaka-frontend` di Android Studio: **File → Open** → pilih
 
 #### 2. Konfigurasi Base URL API
 
-Buka file [`gradle.properties`](gradle.properties) dan tambahkan/base URL server backend:
+Satu sumber kebenaran Base URL ada di [`gradle.properties`](gradle.properties) (`BASE_URL`),
+yang di-override lewat `buildConfigField` di [`app/build.gradle.kts`](app/build.gradle.kts:20).
+Fallback di kode = `https://codasuaka.my.id/`.
 
 ```properties
-# Untuk development (Android emulator → localhost)
-BASE_URL=http://10.0.2.2:8000/api/
+# Produksi (default — lihat gradle.properties)
+BASE_URL=https://codasuaka.my.id/
 
-# Untuk produksi
-# BASE_URL=https://your-domain.com/api/
+# Untuk development lokal (Android emulator → localhost), override di gradle.properties
+# BASE_URL=http://10.0.2.2:8000/api/
 ```
 
 > **Catatan:**
 > - Android emulator menggunakan `10.0.2.2` sebagai alias untuk `localhost` di host machine
 > - Pastikan backend sudah berjalan di URL yang sesuai
-> - Base URL di [`build.gradle.kts`](app/build.gradle.kts) sudah memiliki default value, tapi bisa di-override via `gradle.properties`
+> - Base URL di [`build.gradle.kts`](app/build.gradle.kts) mengambil nilai dari `gradle.properties`; fallback bawaannya `https://codasuaka.my.id/`
 
 #### 3. Build & Run
 
@@ -459,22 +461,22 @@ Base URL dikonfigurasi di [`build.gradle.kts`](app/build.gradle.kts:20) melalui 
 
 ```kotlin
 buildConfigField("String", "BASE_URL",
-    "\"${project.findProperty("BASE_URL") ?: "http://10.0.2.2:8000/api/"}\"")
+    "\"${project.findProperty("BASE_URL") ?: "https://codasuaka.my.id/"}\"")
 ```
 
-Default value adalah `http://10.0.2.2:8000/api/` (untuk Android emulator). Untuk mengubah, edit file [`gradle.properties`](gradle.properties):
+Default value adalah `https://codasuaka.my.id/`. Untuk mengubah, edit file [`gradle.properties`](gradle.properties):
 
 ```properties
+# Produksi (default)
+BASE_URL=https://codasuaka.my.id/
+
 # Development (emulator)
 BASE_URL=http://10.0.2.2:8000/api/
-
-# Production
-BASE_URL=https://your-domain.com/api/
 ```
 
 > ⚠️ **Jangan hardcode URL produksi di source code.** Gunakan `gradle.properties` untuk konfigurasi per environment. Untuk CI/CD, pass value via command line:
 > ```bash
-> ./gradlew assembleRelease -PBASE_URL=https://your-domain.com/api/
+> ./gradlew assembleRelease -PBASE_URL=https://codasuaka.my.id/
 > ```
 
 ### Auth Interceptor

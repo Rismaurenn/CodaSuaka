@@ -62,6 +62,10 @@ class TransaksiKasController extends Controller
     {
         $user = $request->user();
 
+        $request->validate([
+            'per_page' => 'sometimes|integer|min:1|max:100',
+        ]);
+
         // Select kolom yang dibutuhkan + eager loading relasi
         $query = TransaksiKas::with([
             'kategoriTransaksi' => fn ($q) => $q->select(['id', 'nama_kategori', 'tipe']),
@@ -100,7 +104,7 @@ class TransaksiKasController extends Controller
         // Default order: newest first
         $query->orderBy('tanggal', 'desc')->orderBy('created_at', 'desc');
 
-        $transaksis = $query->paginate($request->get('per_page', 50));
+        $transaksis = $query->paginate(min(max($request->integer('per_page', 50), 1), 100));
 
         return $this->paginated($transaksis);
     }
@@ -227,11 +231,13 @@ class TransaksiKasController extends Controller
 
     /**
      * DELETE /api/transaksi-kas/{transaksi_kas}
-     * Hanya bisa hapus jika status_approval bukan 'disetujui'.
+     * Entri kas yang berasal dari dokumen (nota/invoice) tidak dapat dihapus
+     * langsung — hapus dokumen asalnya. Entri kas manual tetap bisa dihapus
+     * dengan permission delete:keuangan.
      */
-    public function destroy(TransaksiKas $transaksi_kas)
+    public function destroy(Request $request, TransaksiKas $transaksi_kas)
     {
-        $user = request()->user();
+        $user = $request->user();
 
         // Cegah hapus transaksi yang sudah disetujui (aktif)
         if ($transaksi_kas->status_approval === 'disetujui' && $transaksi_kas->dokumen_transaksi_id !== null) {
@@ -257,7 +263,9 @@ class TransaksiKasController extends Controller
 
         $user = $request->user();
 
-        $query = TransaksiKas::where('instansi_id', $user->instansi_id);
+        // Hanya transaksi yang sudah disetujui yang dihitung dalam laporan
+        $query = TransaksiKas::where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui');
 
         // Filter by outlet
         if ($request->has('outlet_id')) {
@@ -293,7 +301,8 @@ class TransaksiKasController extends Controller
             'kategoriTransaksi' => fn ($q) => $q->select(['id', 'nama_kategori', 'termasuk_hpp']),
         ])
             ->select(['id', 'tipe', 'nominal', 'kategori_transaksi_id', 'tanggal'])
-            ->where('instansi_id', $user->instansi_id);
+            ->where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui');
 
         // Filter by outlet
         if ($request->has('outlet_id')) {

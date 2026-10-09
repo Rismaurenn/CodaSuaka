@@ -1,13 +1,12 @@
 package com.example.codasuaka.ui.screen.laporan_keuangan
 
-import android.content.ContentValues
 import android.content.Context
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.codasuaka.data.remote.dto.*
 import com.example.codasuaka.domain.repository.KeuanganRepository
+import com.example.codasuaka.util.DateTimeUtil
+import com.example.codasuaka.util.FileExporter
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
-import java.io.IOException
 import java.time.LocalDate
 import com.example.codasuaka.ui.util.formatRupiah
 import java.time.format.DateTimeFormatter
@@ -23,9 +21,6 @@ import java.time.format.DateTimeFormatter
 /**
  * State untuk halaman Laporan Keuangan (Buku Kas).
  */
-private val VALID_METODE_PEMBAYARAN = listOf(
-    "Tunai", "Transfer", "QRIS", "Kartu Kredit", "Kartu Debit", "Lainnya"
-)
 
 data class LaporanKeuanganUiState(
     // Daftar transaksi
@@ -65,8 +60,8 @@ data class LaporanKeuanganUiState(
     // Filter
     val filterTipe: String? = null, // null = semua, "masuk", "keluar"
     val filterKategoriId: Int? = null,
-    val filterStartDate: String = LocalDate.now().withDayOfMonth(1).format(DateTimeFormatter.ISO_LOCAL_DATE),
-    val filterEndDate: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val filterStartDate: String = LocalDate.now(DateTimeUtil.zoneId).withDayOfMonth(1).format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val filterEndDate: String = LocalDate.now(DateTimeUtil.zoneId).format(DateTimeFormatter.ISO_LOCAL_DATE),
 
     // Dialog / Bottom Sheet
     val showFormDialog: Boolean = false,
@@ -75,7 +70,7 @@ data class LaporanKeuanganUiState(
     val formTipe: String = "masuk",
     val formNominal: String = "",
     val formKategoriId: Int? = null,
-    val formTanggal: String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
+    val formTanggal: String = LocalDate.now(DateTimeUtil.zoneId).format(DateTimeFormatter.ISO_LOCAL_DATE),
     val formMetodePembayaran: String = "",
     val formKeterangan: String = "",
     val isSubmitting: Boolean = false,
@@ -98,8 +93,7 @@ data class LaporanKeuanganUiState(
 )
 
 class LaporanKeuanganViewModel(
-    private val keuanganRepository: KeuanganRepository,
-    private val context: Context
+    private val keuanganRepository: KeuanganRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LaporanKeuanganUiState())
@@ -256,7 +250,7 @@ class LaporanKeuanganViewModel(
             formTipe = tipe,
             formNominal = "",
             formKategoriId = null,
-            formTanggal = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE),
+            formTanggal = LocalDate.now(DateTimeUtil.zoneId).format(DateTimeFormatter.ISO_LOCAL_DATE),
             formMetodePembayaran = "",
             formKeterangan = "",
             submitError = null,
@@ -412,57 +406,57 @@ class LaporanKeuanganViewModel(
         }
     }
 
-    fun exportBukuKasPdf() {
+    fun exportBukuKasPdf(context: Context) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportError = null) }
             keuanganRepository.exportBukuKasPdf(
                 startDate = _uiState.value.filterStartDate,
                 endDate = _uiState.value.filterEndDate
-            ).onSuccess { body -> saveFile(body, "buku_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.pdf") }
+            ).onSuccess { body -> saveFile(context, body, "buku_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.pdf") }
             .onFailure { e -> _uiState.update { it.copy(isExporting = false, exportError = e.message ?: "Gagal mengekspor PDF buku kas") } }
         }
     }
 
-    fun exportBukuKasExcel() {
+    fun exportBukuKasExcel(context: Context) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportError = null) }
             keuanganRepository.exportBukuKasExcel(
                 startDate = _uiState.value.filterStartDate,
                 endDate = _uiState.value.filterEndDate
-            ).onSuccess { body -> saveFile(body, "buku_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.xlsx") }
+            ).onSuccess { body -> saveFile(context, body, "buku_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.xlsx") }
             .onFailure { e -> _uiState.update { it.copy(isExporting = false, exportError = e.message ?: "Gagal mengekspor Excel buku kas") } }
         }
     }
 
-    fun exportLabaRugiPdf() {
+    fun exportLabaRugiPdf(context: Context) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportError = null) }
             keuanganRepository.exportLabaRugiPdf(
                 startDate = _uiState.value.filterStartDate,
                 endDate = _uiState.value.filterEndDate
-            ).onSuccess { body -> saveFile(body, "laba_rugi_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.pdf") }
+            ).onSuccess { body -> saveFile(context, body, "laba_rugi_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.pdf") }
             .onFailure { e -> _uiState.update { it.copy(isExporting = false, exportError = e.message ?: "Gagal mengekspor PDF laba rugi") } }
         }
     }
 
-    fun exportArusKasPdf() {
+    fun exportArusKasPdf(context: Context) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportError = null) }
             keuanganRepository.exportArusKasPdf(
                 startDate = _uiState.value.filterStartDate,
                 endDate = _uiState.value.filterEndDate
-            ).onSuccess { body -> saveFile(body, "arus_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.pdf") }
+            ).onSuccess { body -> saveFile(context, body, "arus_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.pdf") }
             .onFailure { e -> _uiState.update { it.copy(isExporting = false, exportError = e.message ?: "Gagal mengekspor PDF arus kas") } }
         }
     }
 
-    fun exportArusKasExcel() {
+    fun exportArusKasExcel(context: Context) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportError = null) }
             keuanganRepository.exportArusKasExcel(
                 startDate = _uiState.value.filterStartDate,
                 endDate = _uiState.value.filterEndDate
-            ).onSuccess { body -> saveFile(body, "arus_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.xlsx") }
+            ).onSuccess { body -> saveFile(context, body, "arus_kas_${_uiState.value.filterStartDate}_${_uiState.value.filterEndDate}.xlsx") }
             .onFailure { e -> _uiState.update { it.copy(isExporting = false, exportError = e.message ?: "Gagal mengekspor Excel arus kas") } }
         }
     }
@@ -471,14 +465,14 @@ class LaporanKeuanganViewModel(
      * Export template Laba Rugi / Arus Kas (format divisi keuangan, ter-prefill).
      * Periode (bulan/tahun) diturunkan dari tanggal mulai filter.
      */
-    fun exportTemplateLaporan(jenis: String, tipeUsaha: String) {
+    fun exportTemplateLaporan(context: Context, jenis: String, tipeUsaha: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true, exportError = null) }
             val mulai = runCatching { LocalDate.parse(_uiState.value.filterStartDate) }
-                .getOrDefault(LocalDate.now())
+                .getOrDefault(LocalDate.now(DateTimeUtil.zoneId))
             keuanganRepository.exportTemplateLaporan(jenis, tipeUsaha, mulai.monthValue, mulai.year)
                 .onSuccess { body ->
-                    saveFile(body, "${jenis}_${tipeUsaha}_${mulai.year}_${mulai.monthValue}.xlsx")
+                    saveFile(context, body, "${jenis}_${tipeUsaha}_${mulai.year}_${mulai.monthValue}.xlsx")
                 }
                 .onFailure { e ->
                     _uiState.update { it.copy(isExporting = false, exportError = e.message ?: "Gagal mengekspor template laporan") }
@@ -486,19 +480,9 @@ class LaporanKeuanganViewModel(
         }
     }
 
-    private fun saveFile(body: ResponseBody, filename: String) {
+    private fun saveFile(context: Context, body: ResponseBody, filename: String) {
         try {
-            val resolver = context.contentResolver
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-                ?: throw IOException("Gagal membuat entri file di Downloads")
-            resolver.openOutputStream(uri)?.use { outputStream ->
-                outputStream.write(body.bytes())
-            } ?: throw IOException("Gagal membuka output stream")
+            FileExporter.saveToDownloads(context, filename, body.bytes())
             _uiState.value = _uiState.value.copy(
                 isExporting = false,
                 exportSuccessPath = filename

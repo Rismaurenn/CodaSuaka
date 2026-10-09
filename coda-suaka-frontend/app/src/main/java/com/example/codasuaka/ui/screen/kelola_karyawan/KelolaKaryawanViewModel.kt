@@ -7,6 +7,7 @@ import com.example.codasuaka.data.remote.dto.KaryawanDto
 import com.example.codasuaka.data.remote.dto.OutletDto
 import com.example.codasuaka.data.remote.dto.RoleDto
 import com.example.codasuaka.data.remote.dto.UpdateKaryawanRequest
+import com.example.codasuaka.domain.PasswordPolicy
 import com.example.codasuaka.domain.repository.KaryawanRepository
 import com.example.codasuaka.domain.repository.OutletRepository
 import com.example.codasuaka.ui.screen.kelola_outlet.Outlet
@@ -300,8 +301,8 @@ class KelolaKaryawanViewModel(
             _uiState.value = state.copy(errorMessage = "Password karyawan harus diisi untuk login.")
             return
         }
-        if (state.formPassword.length < 6) {
-            _uiState.value = state.copy(errorMessage = "Password minimal 6 karakter.")
+        if (state.formPassword.length < PasswordPolicy.MIN_LENGTH) {
+            _uiState.value = state.copy(errorMessage = PasswordPolicy.REQUIRED_MESSAGE)
             return
         }
         if (state.formRoleId <= 0) {

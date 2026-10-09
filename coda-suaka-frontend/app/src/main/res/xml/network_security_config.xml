@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Konfigurasi keamanan jaringan CodaSuaka.
+
+   Semua trafik API produksi harus lewat HTTPS. Cleartext (HTTP) diblokir
+   secara eksplisit (meskipun pada targetSdk 36 sudah menjadi default) agar
+   tidak ada pembukaan celah tidak sengaja lewat manifest/atribut lain.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

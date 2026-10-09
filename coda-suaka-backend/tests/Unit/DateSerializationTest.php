@@ -49,7 +49,10 @@ class DateSerializationTest extends TestCase
         // Timezone app harus +UTC supaya pergeseran benar-benar teruji.
         $this->assertSame('Asia/Jakarta', config('app.timezone'));
 
+        // Murni unit test tanpa DB: matikan accessor append (mis. Nota::jumlah_item
+        // yang menyentuh tabel nota_items) supaya serialisasi tidak butuh koneksi.
         $instance = new $model;
+        $instance->setAppends([]);
         $instance->forceFill([$kolom => '2026-07-15']);
 
         $this->assertSame(

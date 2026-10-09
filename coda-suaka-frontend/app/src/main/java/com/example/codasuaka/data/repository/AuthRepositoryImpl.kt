@@ -19,8 +19,8 @@ class AuthRepositoryImpl(
     override suspend fun login(email: String, password: String): Result<User> {
         return try {
             val response = apiService.login(LoginRequest(email, password))
-            if (response.isSuccessful && response.body() != null) {
-                val body = response.body()!!
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
                 val userDto = body.data?.user
                 val token = body.data?.accessToken ?: ""
                 val permissions = body.data?.permissions ?: emptyList()
@@ -66,8 +66,8 @@ class AuthRepositoryImpl(
             val response = apiService.register(
                 RegisterRequest(namaInstansi, namaPemilik, email, password)
             )
-            if (response.isSuccessful && response.body() != null) {
-                val body = response.body()!!
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
                 val userDto = body.data?.user
                 val token = body.data?.accessToken ?: ""
                 val permissions = body.data?.permissions ?: emptyList()

@@ -32,7 +32,7 @@ class BarangJasaController extends Controller
             $query->where('is_active', $request->boolean('is_active'));
         }
 
-        return $this->paginated($query->paginate($request->integer('per_page', 50)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 50), 1), 100)));
     }
 
     /**

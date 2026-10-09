@@ -34,8 +34,9 @@ class LaporanController extends Controller
         $startDate = $request->start_date ?? Carbon::now()->startOfMonth()->toDateString();
         $endDate = $request->end_date ?? Carbon::now()->toDateString();
 
-        // Hitung saldo awal (sebelum start_date)
+        // Hitung saldo awal (sebelum start_date) — hanya transaksi yang sudah disetujui
         $saldoAwal = TransaksiKas::where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->where('tanggal', '<', $startDate)
             ->when($request->outlet_id, fn ($q) => $q->where('outlet_id', $request->outlet_id))
             ->selectRaw(
@@ -51,6 +52,7 @@ class LaporanController extends Controller
             'id', 'tanggal', 'tipe', 'nominal', 'kategori_transaksi_id',
             'keterangan', 'metode_pembayaran',
         ])->where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->when($request->outlet_id, fn ($q) => $q->where('outlet_id', $request->outlet_id));
 
@@ -135,6 +137,7 @@ class LaporanController extends Controller
         $akhirTahun = Carbon::create($tahun, 12, 31)->toDateString();
 
         $series = TransaksiKas::where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$awalTahun, $akhirTahun])
             ->selectRaw(
                 "DATE_FORMAT(tanggal, '%Y-%m') as bulan,

@@ -2,6 +2,7 @@ package com.example.codasuaka.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -66,7 +67,11 @@ class TokenManager(private val context: Context) {
      * sengaja dibuat non-suspend.
      */
     fun clearTokenAndNotifyExpired() {
-        prefs.edit().clear().commit()
+        // apply() (via KTX edit) dipakai alih-alih commit(): SharedPreferences.apply()
+        // memperbarui peta in-memory secara sinkron, sehingga tidak ada race dengan
+        // pembacaan cachedToken berikutnya, sementara flush ke disk berjalan di
+        // background — tidak memblokir thread OkHttp AuthInterceptor.
+        prefs.edit { clear() }
         cachedToken = null
         _sessionExpired.tryEmit(Unit)
     }
@@ -91,15 +96,14 @@ class TokenManager(private val context: Context) {
         userId: String,
         permissions: List<String>? = null
     ) {
-        val oldToken = cachedToken
-        prefs.edit()
-            .putString(KEY_TOKEN, token)
-            .putString(KEY_USER_EMAIL, email)
-            .putString(KEY_USER_NAME, name)
-            .putString(KEY_USER_ROLE, role)
-            .putString(KEY_USER_ID, userId)
-            .putString(KEY_USER_PERMISSIONS, permissions?.joinToString(",") ?: "")
-            .apply()
+        prefs.edit {
+            putString(KEY_TOKEN, token)
+            putString(KEY_USER_EMAIL, email)
+            putString(KEY_USER_NAME, name)
+            putString(KEY_USER_ROLE, role)
+            putString(KEY_USER_ID, userId)
+            putString(KEY_USER_PERMISSIONS, permissions?.joinToString(",") ?: "")
+        }
         cachedToken = token
     }
 
@@ -147,9 +151,12 @@ class TokenManager(private val context: Context) {
      * Menghapus seluruh data autentikasi (saat logout).
      */
     suspend fun clearAuthData() {
-        // Gunakan commit() agar data benar-benar terhapus sebelum
-        // ada read berikutnya (mencegah race condition dengan cachedToken).
-        prefs.edit().clear().commit()
+        // apply() (via KTX edit) aman di sini: sama seperti commit(), SharedPreferences
+        // memperbarui peta in-memory secara sinkron sebelum method ini kembali, sehingga
+        // pembacaan berikutnya (mis. via getToken/getUserIdSync) sudah melihat data
+        // terhapus. Yang bergeser ke background hanyalah flush ke disk — justru lebih
+        // baik karena tidak memblokir thread pemanggil (dulu dari AuthInterceptor).
+        prefs.edit { clear() }
         cachedToken = null
     }
 }

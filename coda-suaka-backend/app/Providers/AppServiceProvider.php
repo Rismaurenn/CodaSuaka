@@ -43,6 +43,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -60,9 +61,18 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // ─── Rate Limiting ──────────────────────────────────────────
-        // H2: Rate limit untuk login — maks 5 percobaan per menit per IP
+        // Rate limit API global — 120 request per menit per user/IP.
+        // Dipasang lewat $middleware->throttleApi() di bootstrap/app.php.
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // H2: Rate limit untuk login — maks 5 percobaan per menit per IP+email.
+        // Penanda per-akun mencegah password spray dari banyak IP tidak terdeteksi.
         RateLimiter::for('login', function (Request $request) {
-            return Limit::perMinute(5)->by($request->ip());
+            return Limit::perMinute(5)->by(
+                $request->ip().'|'.strtolower((string) $request->input('email'))
+            );
         });
 
         // H2: Rate limit untuk register super admin — maks 3 per menit per IP
@@ -73,6 +83,12 @@ class AppServiceProvider extends ServiceProvider
         // Rate limit untuk register umum — maks 5 per menit per IP
         RateLimiter::for('register', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
+        });
+
+        // ─── Kebijakan password default (Single Source of Truth) ─────
+        // Semua FormRequest memakai Password::defaults() — minimal 8 karakter.
+        Password::defaults(function () {
+            return Password::min(8);
         });
 
         // ─── Set locale Carbon ke Indonesia ─────────────────────────

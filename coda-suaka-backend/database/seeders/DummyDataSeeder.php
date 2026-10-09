@@ -73,6 +73,15 @@ class DummyDataSeeder extends Seeder
 
     public function run(): void
     {
+        // Guard: seeder data dummy berisi akun dengan password default yang
+        // diketahui publik — jangan pernah dijalankan di luar environment
+        // local/testing agar tidak membuat kredensial lemah di produksi.
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn('DummyDataSeeder dilewati: hanya boleh dijalankan di environment local/testing.');
+
+            return;
+        }
+
         $this->defaultPassword = Hash::make('password');
 
         // ─── 1. Buat Paket Langganan ─────────────────────────────

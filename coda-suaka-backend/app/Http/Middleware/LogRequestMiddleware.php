@@ -13,9 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class LogRequestMiddleware
 {
-    public function __construct(private readonly RequestLogService $logService)
-    {
-    }
+    public function __construct(private readonly RequestLogService $logService) {}
 
     public function handle(Request $request, Closure $next): Response
     {

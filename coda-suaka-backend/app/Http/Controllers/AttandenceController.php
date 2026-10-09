@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreattandenceRequest;
 use App\Models\attandence;
+use App\Models\pengajuan;
 use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\PermissionService;
@@ -31,6 +32,11 @@ class AttandenceController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+
+        $request->validate([
+            'bulan' => 'sometimes|integer|between:1,12',
+            'tahun' => 'sometimes|integer|between:2000,2100',
+        ]);
 
         // Select kolom yang dibutuhkan + eager loading relasi
         $query = attandence::with([
@@ -224,8 +230,14 @@ class AttandenceController extends Controller
         }
 
         $tz = $this->getTimezone($user);
-        $bulan = $request->get('bulan', now($tz)->month);
-        $tahun = $request->get('tahun', now($tz)->year);
+
+        $validated = $request->validate([
+            'bulan' => 'sometimes|integer|between:1,12',
+            'tahun' => 'sometimes|integer|between:2000,2100',
+        ]);
+
+        $bulan = (int) ($validated['bulan'] ?? now($tz)->month);
+        $tahun = (int) ($validated['tahun'] ?? now($tz)->year);
 
         // Karyawan dalam instansi — satu query saja (dulu 2 query terpisah
         // untuk ambil id lalu ambil user by id, padahal bisa sekaligus).
@@ -243,10 +255,10 @@ class AttandenceController extends Controller
         // di-hardcode dan bulan tanpa zero-pad. MySQL memaafkan itu (DATE
         // hanya divalidasi rentangnya, bukan kalendernya), tapi Postgres
         // menolak '2026-02-31' dan query akan error.
-        $bulanStart = \Carbon\Carbon::create($tahun, $bulan, 1)->toDateString();
-        $bulanEnd = \Carbon\Carbon::create($tahun, $bulan, 1)->endOfMonth()->toDateString();
+        $bulanStart = Carbon::create($tahun, $bulan, 1)->toDateString();
+        $bulanEnd = Carbon::create($tahun, $bulan, 1)->endOfMonth()->toDateString();
 
-        $pengajuansDisetujui = \App\Models\pengajuan::whereIn('user_id', $userIds)
+        $pengajuansDisetujui = pengajuan::whereIn('user_id', $userIds)
             ->where('status', 'disetujui')
             ->where(function ($q) use ($tahun, $bulan, $bulanStart, $bulanEnd) {
                 // Pengajuan yang overlap dengan bulan rekap
@@ -274,7 +286,7 @@ class AttandenceController extends Controller
                 $user = $users->get($userId);
 
                 // Hitung jumlah hari kerja di bulan ini (exclude Minggu)
-                $startDate = \Carbon\Carbon::create($tahun, $bulan, 1);
+                $startDate = Carbon::create($tahun, $bulan, 1);
                 $endDate = $startDate->copy()->endOfMonth();
                 // daysInMonth, bukan diffInDays($endDate)+1: sejak Carbon 3
                 // diffInDays mengembalikan float, dan endOfMonth() bernilai
@@ -284,7 +296,7 @@ class AttandenceController extends Controller
                 $totalDaysInMonth = $startDate->daysInMonth;
                 $mingguCount = 0;
                 for ($d = $startDate->copy(); $d->lte($endDate); $d->addDay()) {
-                    if ($d->dayOfWeek === \Carbon\Carbon::SUNDAY) {
+                    if ($d->dayOfWeek === Carbon::SUNDAY) {
                         $mingguCount++;
                     }
                 }
@@ -300,8 +312,8 @@ class AttandenceController extends Controller
                 // yang belum tercatat di attandence
                 $userPengajuans = $pengajuansDisetujui->get($userId, collect());
                 foreach ($userPengajuans as $p) {
-                    $pMulai = \Carbon\Carbon::parse($p->tanggal_mulai)->startOfDay();
-                    $pSelesai = \Carbon\Carbon::parse($p->tanggal_selesai)->endOfDay();
+                    $pMulai = Carbon::parse($p->tanggal_mulai)->startOfDay();
+                    $pSelesai = Carbon::parse($p->tanggal_selesai)->endOfDay();
 
                     // Batasi range ke bulan rekap
                     $rangeStart = $pMulai->lt($startDate) ? $startDate->copy() : $pMulai->copy();
@@ -309,12 +321,11 @@ class AttandenceController extends Controller
 
                     // Hitung hari dalam range (exclude Minggu)
                     for ($d = $rangeStart->copy(); $d->lte($rangeEnd); $d->addDay()) {
-                        if ($d->dayOfWeek === \Carbon\Carbon::SUNDAY) {
+                        if ($d->dayOfWeek === Carbon::SUNDAY) {
                             continue;
                         }
                         // Cek apakah sudah ada absensi di hari ini
-                        $alreadyAttended = $items->contains(fn ($a) =>
-                            \Carbon\Carbon::parse($a->tanggal)->isSameDay($d)
+                        $alreadyAttended = $items->contains(fn ($a) => Carbon::parse($a->tanggal)->isSameDay($d)
                         );
                         if (! $alreadyAttended) {
                             // Tambahkan ke count sesuai jenis pengajuan

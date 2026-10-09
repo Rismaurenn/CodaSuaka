@@ -79,6 +79,7 @@ class LaporanTemplateExportService
         $end = Carbon::create($tahun, $bulan, 1)->endOfMonth()->toDateString();
 
         return TransaksiKas::where('instansi_id', $instansi->id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$start, $end])
             ->with('kategoriTransaksi:id,nama_kategori')
             ->get()

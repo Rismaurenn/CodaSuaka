@@ -20,6 +20,7 @@ use App\Traits\ApiResponse;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class SuperAdminController extends Controller
@@ -117,12 +118,16 @@ class SuperAdminController extends Controller
      */
     public function destroyInstansi(Instansi $instansi)
     {
-        // Hapus semua user terkait
-        $instansi->users()->delete();
-        // Hapus semua outlet terkait
-        $instansi->outlets()->delete();
-        // Hapus instansi
-        $instansi->delete();
+        // Hapus data terkait dalam satu transaksi agar tidak ada data yatim
+        // bila salah satu langkah gagal di tengah jalan.
+        DB::transaction(function () use ($instansi) {
+            // Hapus semua user terkait
+            $instansi->users()->delete();
+            // Hapus semua outlet terkait
+            $instansi->outlets()->delete();
+            // Hapus instansi
+            $instansi->delete();
+        });
 
         return $this->success(null, 'Instansi beserta data terkait berhasil dihapus');
     }
@@ -371,7 +376,7 @@ class SuperAdminController extends Controller
 
         $query->orderBy('created_at', 'desc');
 
-        return $this->paginated($query->paginate($request->integer('per_page', 20)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
     }
 
     /**
@@ -423,7 +428,7 @@ class SuperAdminController extends Controller
 
         $query->orderBy('created_at', 'desc');
 
-        return $this->paginated($query->paginate($request->integer('per_page', 20)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 20), 1), 100)));
     }
 
     /**

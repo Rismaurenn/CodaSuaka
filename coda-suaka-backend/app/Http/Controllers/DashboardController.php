@@ -157,8 +157,11 @@ class DashboardController extends Controller
         $startDate = $request->get('start_date', now()->startOfMonth()->toDateString());
         $endDate = $request->get('end_date', now()->toDateString());
 
-        // Total pemasukan = omset (selaras dengan buku kas — semua tipe masuk)
+        // Total pemasukan = omset (hanya transaksi berstatus 'disetujui',
+        // supaya selaras dengan buku kas dan seluruh agregasi uang lain —
+        // transaksi pending/ditolak tidak ikut dihitung)
         $totalOmset = TransaksiKas::where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->where('tipe', 'masuk')
             ->whereDate('tanggal', '>=', $startDate)
             ->whereDate('tanggal', '<=', $endDate)

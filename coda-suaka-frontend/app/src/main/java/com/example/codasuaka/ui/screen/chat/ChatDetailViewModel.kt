@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.codasuaka.data.local.TokenManager
 import com.example.codasuaka.data.remote.dto.MessageDto
 import com.example.codasuaka.domain.repository.ChatRepository
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,18 +40,20 @@ class ChatDetailViewModel(
 
     private var pollingJob: Job? = null
 
+    /** Deferred user id milik pengirim — dipakai untuk menunggu sebelum mengirim pesan. */
+    private val currentUserIdDeferred: Deferred<Int>
+
     init {
-        loadCurrentUserId()
+        currentUserIdDeferred = loadCurrentUserId()
         loadMessages()
         markAsRead()
         startPolling()
     }
 
-    private fun loadCurrentUserId() {
-        viewModelScope.launch {
-            currentUserId = tokenManager.getUserId()?.toIntOrNull() ?: 0
+    private fun loadCurrentUserId(): Deferred<Int> =
+        viewModelScope.async {
+            (tokenManager.getUserId()?.toIntOrNull() ?: 0).also { currentUserId = it }
         }
-    }
 
     private fun markAsRead() {
         viewModelScope.launch {
@@ -82,6 +86,12 @@ class ChatDetailViewModel(
 
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSending = true)
+
+            // Tunggu currentUserId terisi (dimuat asinkron di init) sebelum mengirim,
+            // supaya pengirimId yang difinalisasi tidak pernah memakai fallback 0.
+            if (currentUserId == 0) {
+                currentUserId = currentUserIdDeferred.await()
+            }
 
             // Gunakan userId sebagai penerimaId
             chatRepository.sendMessage(userId, pesan)

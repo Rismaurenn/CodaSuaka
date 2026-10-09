@@ -8,48 +8,30 @@ use Illuminate\Support\Collection;
 class PermissionService
 {
     /**
-     * Cache per request untuk hasil pengecekan permission.
-     * Key: "user_{id}:permission_{name}" => bool
-     */
-    private array $permissionCache = [];
-
-    /**
-     * Cache permissionset per user untuk menghindari multiple query.
-     * Key: "user_{id}" => Collection of permission strings
-     */
-    private array $userPermissionsCache = [];
-
-    /**
      * Check if a user has a specific permission.
      * Single source of truth: database role_permissions table.
-     * Hasil dicache per request untuk menghindari query berulang.
+     *
+     * Tidak ada cache di level instance: PermissionService tidak didaftarkan
+     * sebagai singleton, sehingga setiap app(PermissionService::class)
+     * menghasilkan instance baru dan cache per-instance nyaris tidak pernah
+     * terpakai — sementara bila dijadikan singleton, pencabutan permission
+     * tidak akan ter-refresh. Query langsung via exists() dipilih karena
+     * selalu benar dan konsisten.
      */
     public function userHasPermission(User $user, string $permission): bool
     {
-        $cacheKey = 'user_'.$user->id.':permission_'.$permission;
-
-        if (array_key_exists($cacheKey, $this->permissionCache)) {
-            return $this->permissionCache[$cacheKey];
-        }
-
         if ($user->role === null) {
-            $this->permissionCache[$cacheKey] = false;
-
             return false;
         }
 
         // Gunakan relationship yang sudah di-load jika ada, hindari query
         if ($user->relationLoaded('role') && $user->role->relationLoaded('permissions')) {
-            $result = $user->role->permissions->contains('permission', $permission);
-        } else {
-            $result = $user->role->permissions()
-                ->where('permission', $permission)
-                ->exists();
+            return $user->role->permissions->contains('permission', $permission);
         }
 
-        $this->permissionCache[$cacheKey] = $result;
-
-        return $result;
+        return $user->role->permissions()
+            ->where('permission', $permission)
+            ->exists();
     }
 
     /**
@@ -68,26 +50,14 @@ class PermissionService
 
     /**
      * Get semua permissions untuk user dari database.
-     * Hasil dicache per request.
      */
     public function getUserPermissions(User $user): Collection
     {
-        $cacheKey = 'user_'.$user->id;
-
-        if (array_key_exists($cacheKey, $this->userPermissionsCache)) {
-            return $this->userPermissionsCache[$cacheKey];
-        }
-
         if ($user->role === null) {
-            $this->userPermissionsCache[$cacheKey] = collect();
-
             return collect();
         }
 
-        $permissions = $user->role->permissions->pluck('permission');
-        $this->userPermissionsCache[$cacheKey] = $permissions;
-
-        return $permissions;
+        return $user->role->permissions->pluck('permission');
     }
 
     /**

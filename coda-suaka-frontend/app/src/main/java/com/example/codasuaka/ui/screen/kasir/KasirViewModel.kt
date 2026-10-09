@@ -7,6 +7,7 @@ import com.example.codasuaka.data.remote.dto.CreateNotaRequest
 import com.example.codasuaka.data.remote.dto.NotaDto
 import com.example.codasuaka.data.remote.dto.NotaItemRequest
 import com.example.codasuaka.domain.repository.KasirRepository
+import com.example.codasuaka.util.DateTimeUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -153,7 +154,7 @@ class KasirViewModel(private val kasirRepository: KasirRepository) : ViewModel()
             _uiState.update { it.copy(isCheckingOut = true, checkoutError = null) }
             val request = CreateNotaRequest(
                 tipe = "penjualan",
-                tanggal = LocalDate.now().toString(),
+                tanggal = LocalDate.now(DateTimeUtil.zoneId).toString(),
                 items = cart.values.map { item ->
                     NotaItemRequest(
                         barangJasaId = item.produk.id,

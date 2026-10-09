@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,7 @@ fun LaporanKeuanganScreen(
     viewModel: LaporanKeuanganViewModel
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     // ── Dropdown menu state ──
     var showExportMenu by remember { mutableStateOf(false) }
@@ -175,7 +177,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Buku Kas (PDF)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportBukuKasPdf()
+                                            viewModel.exportBukuKasPdf(context)
                                         },
                                         leadingIcon = { Icon(Icons.Default.PictureAsPdf, null, tint = KeluarColor) }
                                     )
@@ -183,7 +185,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Buku Kas (Excel)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportBukuKasExcel()
+                                            viewModel.exportBukuKasExcel(context)
                                         },
                                         leadingIcon = { Icon(Icons.Default.TableChart, null, tint = MasukColor) }
                                     )
@@ -191,7 +193,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Laba Rugi (PDF)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportLabaRugiPdf()
+                                            viewModel.exportLabaRugiPdf(context)
                                         },
                                         leadingIcon = { Icon(Icons.Default.PictureAsPdf, null, tint = KeluarColor) }
                                     )
@@ -199,7 +201,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Arus Kas (PDF)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportArusKasPdf()
+                                            viewModel.exportArusKasPdf(context)
                                         },
                                         leadingIcon = { Icon(Icons.Default.PictureAsPdf, null, tint = KeluarColor) }
                                     )
@@ -207,7 +209,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Arus Kas (Excel)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportArusKasExcel()
+                                            viewModel.exportArusKasExcel(context)
                                         },
                                         leadingIcon = { Icon(Icons.Default.TableChart, null, tint = MasukColor) }
                                     )
@@ -216,7 +218,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Laba Rugi Barang (Template)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportTemplateLaporan("laba_rugi", "barang")
+                                            viewModel.exportTemplateLaporan(context, "laba_rugi", "barang")
                                         },
                                         leadingIcon = { Icon(Icons.Default.TableChart, null, tint = Primary) }
                                     )
@@ -224,7 +226,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Laba Rugi Jasa (Template)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportTemplateLaporan("laba_rugi", "jasa")
+                                            viewModel.exportTemplateLaporan(context, "laba_rugi", "jasa")
                                         },
                                         leadingIcon = { Icon(Icons.Default.TableChart, null, tint = Primary) }
                                     )
@@ -232,7 +234,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Arus Kas Barang (Template)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportTemplateLaporan("arus_kas", "barang")
+                                            viewModel.exportTemplateLaporan(context, "arus_kas", "barang")
                                         },
                                         leadingIcon = { Icon(Icons.Default.TableChart, null, tint = Primary) }
                                     )
@@ -240,7 +242,7 @@ fun LaporanKeuanganScreen(
                                         text = { Text("Arus Kas Jasa (Template)", fontWeight = FontWeight.Medium, color = Secondary) },
                                         onClick = {
                                             showExportMenu = false
-                                            viewModel.exportTemplateLaporan("arus_kas", "jasa")
+                                            viewModel.exportTemplateLaporan(context, "arus_kas", "jasa")
                                         },
                                         leadingIcon = { Icon(Icons.Default.TableChart, null, tint = Primary) }
                                     )

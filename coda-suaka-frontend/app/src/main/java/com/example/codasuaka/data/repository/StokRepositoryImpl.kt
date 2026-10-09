@@ -25,9 +25,14 @@ class StokRepositoryImpl(
             search = search,
             perPage = 50
         )
-        if (response.isSuccessful && response.body()?.status == "success") {
-            val body = response.body()!!
-            body.data to body.meta
+        if (response.isSuccessful) {
+            val body = response.body()
+                ?: throw RuntimeException(parseErrorMessage(response, "Gagal memuat data stok"))
+            if (body.status == "success") {
+                body.data to body.meta
+            } else {
+                throw RuntimeException(parseErrorMessage(response, "Gagal memuat data stok"))
+            }
         } else {
             throw RuntimeException(parseErrorMessage(response, "Gagal memuat data stok"))
         }
@@ -35,8 +40,9 @@ class StokRepositoryImpl(
 
     override suspend fun getStokDetail(id: Int): Result<StokDto> = runCatching {
         val response = apiService.getStokDetail(id)
-        if (response.isSuccessful && response.body()?.status == "success") {
-            response.body()!!.data ?: throw RuntimeException("Data stok kosong")
+        val body = response.body()
+        if (response.isSuccessful && body?.status == "success") {
+            body.data ?: throw RuntimeException("Data stok kosong")
         } else {
             throw RuntimeException(parseErrorMessage(response, "Gagal memuat detail stok"))
         }
@@ -44,8 +50,9 @@ class StokRepositoryImpl(
 
     override suspend fun createStok(request: StokRequest): Result<StokDto> = runCatching {
         val response = apiService.createStok(request)
-        if (response.isSuccessful && response.body()?.status == "success") {
-            response.body()!!.data ?: throw RuntimeException("Data stok kosong")
+        val body = response.body()
+        if (response.isSuccessful && body?.status == "success") {
+            body.data ?: throw RuntimeException("Data stok kosong")
         } else {
             throw RuntimeException(parseErrorMessage(response, "Gagal menambah stok"))
         }
@@ -53,8 +60,9 @@ class StokRepositoryImpl(
 
     override suspend fun updateStok(id: Int, request: StokRequest): Result<StokDto> = runCatching {
         val response = apiService.updateStok(id, request)
-        if (response.isSuccessful && response.body()?.status == "success") {
-            response.body()!!.data ?: throw RuntimeException("Data stok kosong")
+        val body = response.body()
+        if (response.isSuccessful && body?.status == "success") {
+            body.data ?: throw RuntimeException("Data stok kosong")
         } else {
             throw RuntimeException(parseErrorMessage(response, "Gagal memperbarui stok"))
         }
@@ -69,8 +77,9 @@ class StokRepositoryImpl(
 
     override suspend fun mutateStok(id: Int, request: StokMutationRequest): Result<StokMutationDto> = runCatching {
         val response = apiService.mutateStok(id, request)
-        if (response.isSuccessful && response.body()?.status == "success") {
-            response.body()!!.data ?: throw RuntimeException("Data mutasi kosong")
+        val body = response.body()
+        if (response.isSuccessful && body?.status == "success") {
+            body.data ?: throw RuntimeException("Data mutasi kosong")
         } else {
             throw RuntimeException(parseErrorMessage(response, "Gagal melakukan mutasi stok"))
         }
@@ -82,8 +91,8 @@ class StokRepositoryImpl(
         jenis: String?
     ): Result<Pair<List<StokMutationDto>, PaginationMeta?>> = runCatching {
         val response = apiService.getStokRiwayat(id = id, page = page, jenis = jenis, perPage = 50)
-        if (response.isSuccessful && response.body()?.status == "success") {
-            val body = response.body()!!
+        val body = response.body()
+        if (response.isSuccessful && body?.status == "success") {
             body.data to body.meta
         } else {
             throw RuntimeException(parseErrorMessage(response, "Gagal memuat riwayat stok"))

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\View;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use Tests\TestCase;
 
 /**
@@ -193,7 +194,7 @@ class ExportPenanggungJawabWatermarkTest extends TestCase
         return $content;
     }
 
-    private function loadFirstSheet(string $content): \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet
+    private function loadFirstSheet(string $content): Worksheet
     {
         $base = tempnam(sys_get_temp_dir(), 'wm_');
         $tmp = $base.'.xlsx';
@@ -211,7 +212,7 @@ class ExportPenanggungJawabWatermarkTest extends TestCase
         return $sheet;
     }
 
-    private function assertSheetContains(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet, string $needle): void
+    private function assertSheetContains(Worksheet $sheet, string $needle): void
     {
         $ditemukan = false;
         foreach ($sheet->toArray() as $row) {

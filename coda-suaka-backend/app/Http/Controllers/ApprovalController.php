@@ -132,6 +132,15 @@ class ApprovalController extends Controller
             return $this->error('Approval ini sudah diproses sebelumnya', 422);
         }
 
+        // Cegah self-approval: pemeriksa tidak boleh menyetujui pengajuannya sendiri,
+        // KECUALI role Owner (pada instansi kecil hanya Owner yang punya izin
+        // approve:keuangan — lihat keputusan bisnis). Owner selalu boleh
+        // menyetujui pengajuannya sendiri. Perilaku bisa dimatikan lewat
+        // config('keuangan.approval.self_approval_bukan_pemilik').
+        if ($this->blokirSelfApproval($approval_log, $user)) {
+            return $this->error('Anda tidak dapat menyetujui transaksi yang Anda ajukan sendiri', 403);
+        }
+
         $this->approvalService->setujui($approval_log, $user, $request->catatan);
 
         // Audit log: approved
@@ -167,6 +176,12 @@ class ApprovalController extends Controller
             return $this->error('Approval ini sudah diproses sebelumnya', 422);
         }
 
+        // Cegah self-approval: pemeriksa tidak boleh menolak pengajuannya sendiri,
+        // KECUALI role Owner (lihat penjelasan di setujui()).
+        if ($this->blokirSelfApproval($approval_log, $user)) {
+            return $this->error('Anda tidak dapat menolak transaksi yang Anda ajukan sendiri', 403);
+        }
+
         $this->approvalService->tolak($approval_log, $user, $request->catatan);
 
         // Audit log: rejected
@@ -177,5 +192,28 @@ class ApprovalController extends Controller
         return $this->success([
             'approval_log' => $approval_log->fresh()->load(['pengaju', 'pemeriksa', 'transaksiKas']),
         ], 'Transaksi berhasil ditolak');
+    }
+
+    /**
+     * Cek apakah pemeriksa dilarang memproses approval yang diajukannya sendiri.
+     *
+     * Aturan (keputusan bisnis): self-approval diblokir HANYA bila pemikir
+     * BUKAN role Owner DAN config self_approval_bukan_pemilik aktif. Owner
+     * selalu boleh memproses pengajuannya sendiri; role lain selalu diblokir
+     * (kecuali dikonfigurasi sebaliknya lewat env APPROVAL_SELF_BLOCK_NON_OWNER).
+     */
+    private function blokirSelfApproval(ApprovalLog $approval_log, User $user): bool
+    {
+        if (! config('keuangan.approval.self_approval_bukan_pemilik')) {
+            return false;
+        }
+
+        // Owner selalu boleh self-approval.
+        if ($user->role?->nama_role === 'Owner') {
+            return false;
+        }
+
+        // Pemeriksa yang sama dengan pengaju (dan bukan Owner) → blokir.
+        return $approval_log->diajukan_oleh === $user->id;
     }
 }

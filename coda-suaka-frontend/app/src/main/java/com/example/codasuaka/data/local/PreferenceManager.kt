@@ -2,6 +2,7 @@ package com.example.codasuaka.data.local
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * Manajer penyimpanan pengaturan aplikasi non-auth (seperti kustomisasi struk).
@@ -37,15 +38,15 @@ class PreferenceManager(context: Context) {
     }
 
     fun saveReceiptSettings(header: String, tagline: String, footer1: String, footer2: String) {
-        prefs.edit()
-            .putString(KEY_HEADER, header.ifBlank { DEFAULT_HEADER })
-            .putString(KEY_TAGLINE, tagline)
-            .putString(KEY_FOOTER_1, footer1)
-            .putString(KEY_FOOTER_2, footer2)
-            .apply()
+        prefs.edit {
+            putString(KEY_HEADER, header.ifBlank { DEFAULT_HEADER })
+            putString(KEY_TAGLINE, tagline)
+            putString(KEY_FOOTER_1, footer1)
+            putString(KEY_FOOTER_2, footer2)
+        }
     }
 
     fun resetToDefault() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
     }
 }

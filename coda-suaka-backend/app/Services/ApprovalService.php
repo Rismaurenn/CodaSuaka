@@ -108,7 +108,7 @@ class ApprovalService
             })
             ->where('status', 'pending')
             ->orderBy('tanggal_diajukan', 'desc')
-            ->paginate($filters['per_page'] ?? 50);
+            ->paginate(min(max((int) ($filters['per_page'] ?? 50), 1), 100));
     }
 
     /**
@@ -155,6 +155,6 @@ class ApprovalService
         }
 
         return $query->orderBy('created_at', 'desc')
-            ->paginate($filters['per_page'] ?? 50);
+            ->paginate(min(max((int) ($filters['per_page'] ?? 50), 1), 100));
     }
 }

@@ -1,20 +1,17 @@
 package com.example.codasuaka.ui.screen.nota_detail
 
-import android.content.ContentValues
 import android.content.Context
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.codasuaka.data.remote.dto.NotaDto
 import com.example.codasuaka.domain.repository.KasirRepository
+import com.example.codasuaka.util.FileExporter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okhttp3.ResponseBody
-import java.io.IOException
 
 data class NotaDetailUiState(
     val nota: NotaDto? = null,
@@ -34,8 +31,7 @@ data class NotaDetailUiState(
 
 class NotaDetailViewModel(
     private val notaId: Int,
-    private val kasirRepository: KasirRepository,
-    private val context: Context
+    private val kasirRepository: KasirRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotaDetailUiState())
@@ -60,14 +56,14 @@ class NotaDetailViewModel(
         }
     }
 
-    fun downloadPdf() {
+    fun downloadPdf(context: Context) {
         val nota = _uiState.value.nota ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(isDownloading = true, downloadError = null) }
             kasirRepository.getNotaPdf(notaId)
                 .onSuccess { body ->
                     val sanitized = nota.nomorNota.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                    saveFile(body, "nota_${sanitized}.pdf")
+                    saveFile(context, body, "nota_${sanitized}.pdf")
                 }
                 .onFailure { e ->
                     _uiState.update {
@@ -92,19 +88,9 @@ class NotaDetailViewModel(
         }
     }
 
-    private fun saveFile(body: ResponseBody, filename: String) {
+    private fun saveFile(context: Context, body: ResponseBody, filename: String) {
         try {
-            val resolver = context.contentResolver
-            val contentValues = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, filename)
-                put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
-                ?: throw IOException("Gagal membuat entri file di Downloads")
-            resolver.openOutputStream(uri)?.use { outputStream ->
-                outputStream.write(body.bytes())
-            } ?: throw IOException("Gagal membuka output stream")
+            FileExporter.saveToDownloads(context, filename, body.bytes(), "application/pdf")
             _uiState.update {
                 it.copy(isDownloading = false, downloadSuccessPath = filename)
             }

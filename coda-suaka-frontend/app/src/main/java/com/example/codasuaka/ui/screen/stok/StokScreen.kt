@@ -345,7 +345,7 @@ private fun StokListItem(
     item: StokDto,
     onClick: () -> Unit
 ) {
-    val isMenipis = item.stokMinimum != null && item.stok <= item.stokMinimum!!
+    val isMenipis = item.stokMinimum != null && item.stok <= item.stokMinimum
     val stokColor = when {
         isMenipis -> Error
         item.stok <= 0 -> WarningColor
@@ -412,7 +412,7 @@ private fun StokListItem(
                     if (item.stokMinimum != null) {
                         Text("•", color = Secondary.copy(alpha = 0.3f))
                         Text(
-                            "Min ${formatStok(item.stokMinimum!!)}",
+                            "Min ${formatStok(item.stokMinimum)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = OnSurfaceVariant
                         )
@@ -438,7 +438,7 @@ private fun StokListItem(
 
                     if (item.hargaBeli != null) {
                         Text(
-                            formatRupiah(item.hargaBeli!!),
+                            formatRupiah(item.hargaBeli),
                             style = MaterialTheme.typography.labelSmall,
                             color = OnSurfaceVariant
                         )

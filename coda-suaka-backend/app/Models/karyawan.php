@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\TenantScope;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -48,7 +49,7 @@ class karyawan extends Model
             return null;
         }
 
-        $mulai = \Carbon\Carbon::parse($this->tanggal_mulai_kerja);
+        $mulai = Carbon::parse($this->tanggal_mulai_kerja);
         if ($mulai->isFuture()) {
             return '0 bulan';
         }

@@ -1,5 +1,6 @@
 package com.example.codasuaka.domain.usecase
 
+import com.example.codasuaka.domain.PasswordPolicy
 import com.example.codasuaka.domain.model.User
 import com.example.codasuaka.domain.repository.AuthRepository
 
@@ -30,8 +31,8 @@ class RegisterUseCase(
         if (password.isBlank()) {
             return Result.failure(Exception("Password wajib diisi."))
         }
-        if (password.length < 8) {
-            return Result.failure(Exception("Password minimal harus 8 karakter."))
+        if (password.length < PasswordPolicy.MIN_LENGTH) {
+            return Result.failure(Exception(PasswordPolicy.REQUIRED_MESSAGE))
         }
         if (password != passwordConfirmation) {
             return Result.failure(Exception("Konfirmasi password tidak cocok."))

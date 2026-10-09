@@ -2,22 +2,23 @@
 
 namespace Database\Seeders;
 
+use App\Models\AnggotaDivisi;
 use App\Models\BarangJasa;
 use App\Models\Divisi;
 use App\Models\Instansi;
-use App\Models\KategoriTransaksi;
 use App\Models\karyawan;
+use App\Models\KategoriTransaksi;
+use App\Models\outlet;
 use App\Models\paket;
 use App\Models\role;
 use App\Models\Stok;
+use App\Models\transaksi_paket;
 use App\Models\TransaksiKas;
 use App\Models\User;
-use App\Models\AnggotaDivisi;
-use App\Models\outlet;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * Seeder akun pemilik UMKM (Owner) dengan variasi paket — 18 UMKM untuk kebutuhan laporan:
@@ -76,6 +77,14 @@ class UmkmOwnerSeeder extends Seeder
 
     public function run(): void
     {
+        // Guard: seeder akun UMKM memakai password default 'password' yang
+        // diketahui publik — hanya boleh dijalankan di local/testing.
+        if (! app()->environment(['local', 'testing'])) {
+            $this->command?->warn('UmkmOwnerSeeder dilewati: hanya boleh dijalankan di environment local/testing.');
+
+            return;
+        }
+
         $this->defaultPassword = Hash::make('password');
 
         $roles = $this->ensureRoles();
@@ -168,6 +177,7 @@ class UmkmOwnerSeeder extends Seeder
                 ['deskripsi' => "Role {$name}"]
             );
         }
+
         return $roles;
     }
 
@@ -228,7 +238,7 @@ class UmkmOwnerSeeder extends Seeder
 
     private function createTransaksiPaket(Instansi $instansi, paket $paket): void
     {
-        \App\Models\transaksi_paket::firstOrCreate(
+        transaksi_paket::firstOrCreate(
             ['instansi_id' => $instansi->id, 'paket_id' => $paket->id],
             [
                 'tanggal_mulai' => Carbon::now()->subDays(15),

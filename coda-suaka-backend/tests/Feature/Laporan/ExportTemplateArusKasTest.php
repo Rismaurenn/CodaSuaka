@@ -5,6 +5,7 @@ namespace Tests\Feature\Laporan;
 use App\Models\Instansi;
 use App\Services\LaporanTemplateExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
@@ -22,7 +23,7 @@ class ExportTemplateArusKasTest extends TestCase
 
     private function bacaSheetAbsolut(string $path): array
     {
-        $options = new \OpenSpout\Reader\XLSX\Options;
+        $options = new Options;
         $options->SHOULD_PRESERVE_EMPTY_ROWS = true;
         $reader = new Reader($options);
         $reader->open($path);

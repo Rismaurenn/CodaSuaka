@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.codasuaka.data.remote.dto.DetailUrgency
 import com.example.codasuaka.ui.theme.*
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +154,7 @@ fun PoinKinerjaScreen(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.TrendingUp,
                         label = "Rata-rata Poin",
-                        value = String.format("%.1f", uiState.rataRataPoin),
+                        value = String.format(Locale.forLanguageTag("id-ID"), "%.1f", uiState.rataRataPoin),
                         color = Color(0xFF3B82F6),
                         bgColor = Color(0xFFDBEAFE)
                     )

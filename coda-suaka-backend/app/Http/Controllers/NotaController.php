@@ -58,7 +58,7 @@ class NotaController extends Controller
 
         $query->orderBy('tanggal', 'desc')->orderBy('created_at', 'desc');
 
-        return $this->paginated($query->paginate($request->integer('per_page', 50)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 50), 1), 100)));
     }
 
     /**

@@ -29,6 +29,7 @@ class LaporanExportController extends Controller
 
         $transaksis = TransaksiKas::with('kategoriTransaksi')
             ->where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->when($request->outlet_id, fn ($q) => $q->where('outlet_id', $request->outlet_id))
             ->orderBy('tanggal')
@@ -75,6 +76,7 @@ class LaporanExportController extends Controller
 
         $transaksis = TransaksiKas::with('kategoriTransaksi')
             ->where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->when($request->outlet_id, fn ($q) => $q->where('outlet_id', $request->outlet_id))
             ->orderBy('tanggal')
@@ -203,6 +205,7 @@ class LaporanExportController extends Controller
     {
         $query = TransaksiKas::with('kategoriTransaksi')
             ->where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId));
 
@@ -255,6 +258,7 @@ class LaporanExportController extends Controller
     {
         $transaksis = TransaksiKas::with('kategoriTransaksi')
             ->where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->whereBetween('tanggal', [$startDate, $endDate])
             ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId))
             ->get();
@@ -290,6 +294,7 @@ class LaporanExportController extends Controller
 
         // Hitung saldo awal
         $saldoAwal = TransaksiKas::where('instansi_id', $user->instansi_id)
+            ->where('status_approval', 'disetujui')
             ->where('tanggal', '<', $startDate)
             ->when($outletId, fn ($q) => $q->where('outlet_id', $outletId))
             ->selectRaw("COALESCE(SUM(CASE WHEN tipe = 'masuk' THEN nominal ELSE 0 END), 0) - COALESCE(SUM(CASE WHEN tipe = 'keluar' THEN nominal ELSE 0 END), 0) as saldo")

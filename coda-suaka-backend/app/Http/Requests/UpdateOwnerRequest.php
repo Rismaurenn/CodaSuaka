@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rules\Password;
 
 class UpdateOwnerRequest extends FormRequest
 {
@@ -27,7 +28,7 @@ class UpdateOwnerRequest extends FormRequest
         return [
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|unique:users,email,'.$userId,
-            'password' => 'sometimes|required|string|min:6',
+            'password' => ['sometimes', 'required', 'string', Password::defaults()],
             'instansi_id' => 'sometimes|required|exists:instansis,id',
         ];
     }
@@ -40,7 +41,7 @@ class UpdateOwnerRequest extends FormRequest
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
             'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 6 karakter.',
+            'password.min' => 'Password minimal 8 karakter.',
             'instansi_id.required' => 'Instansi wajib dipilih.',
             'instansi_id.exists' => 'Instansi tidak valid.',
         ];

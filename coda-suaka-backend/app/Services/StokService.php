@@ -11,8 +11,7 @@ class StokService
 {
     public function __construct(
         private NotificationService $notificationService,
-    ) {
-    }
+    ) {}
 
     /**
      * Mutasi stok atomik (masuk / keluar / penyesuaian).

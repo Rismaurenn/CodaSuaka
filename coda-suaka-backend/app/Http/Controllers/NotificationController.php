@@ -23,7 +23,11 @@ class NotificationController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $perPage = $request->input('per_page', 20);
+
+        $validated = $request->validate([
+            'per_page' => 'sometimes|integer|min:1|max:100',
+        ]);
+        $perPage = (int) ($validated['per_page'] ?? 20);
 
         $notifications = $this->notificationService->getUserNotifications($user->id, $perPage);
 

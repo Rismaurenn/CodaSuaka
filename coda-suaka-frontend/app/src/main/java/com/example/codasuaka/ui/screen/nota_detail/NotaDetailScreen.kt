@@ -190,7 +190,7 @@ fun NotaDetailScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Button(
-                                onClick = { viewModel.downloadPdf() },
+                                onClick = { viewModel.downloadPdf(context) },
                                 enabled = !uiState.isDownloading,
                                 modifier = Modifier.weight(1f).height(48.dp),
                                 shape = RoundedCornerShape(12.dp),

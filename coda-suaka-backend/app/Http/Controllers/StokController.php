@@ -42,7 +42,7 @@ class StokController extends Controller
                 ->orWhere('kategori', 'like', "%{$search}%"));
         }
 
-        return $this->paginated($query->paginate($request->integer('per_page', 50)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 50), 1), 100)));
     }
 
     /**
@@ -134,6 +134,6 @@ class StokController extends Controller
             $query->where('jenis', $request->jenis);
         }
 
-        return $this->paginated($query->paginate($request->integer('per_page', 50)));
+        return $this->paginated($query->paginate(min(max($request->integer('per_page', 50), 1), 100)));
     }
 }

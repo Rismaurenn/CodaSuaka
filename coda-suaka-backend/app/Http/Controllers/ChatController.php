@@ -39,9 +39,11 @@ class ChatController extends Controller
         if (! empty($contactIds)) {
             // Get latest message per contact pair using a subquery approach
             $rawLastMessages = Chat::where(function ($q) use ($user, $contactIds) {
-                $q->whereIn('pengirim_id', $contactIds)->where('penerima_id', $user->id);
-            })->orWhere(function ($q) use ($user, $contactIds) {
-                $q->whereIn('penerima_id', $contactIds)->where('pengirim_id', $user->id);
+                $q->where(function ($q2) use ($user, $contactIds) {
+                    $q2->whereIn('pengirim_id', $contactIds)->where('penerima_id', $user->id);
+                })->orWhere(function ($q2) use ($user, $contactIds) {
+                    $q2->whereIn('penerima_id', $contactIds)->where('pengirim_id', $user->id);
+                });
             })->orderBy('created_at', 'desc')->get()
                 ->groupBy(function ($chat) use ($user) {
                     return $chat->pengirim_id === $user->id ? $chat->penerima_id : $chat->pengirim_id;
@@ -98,11 +100,13 @@ class ChatController extends Controller
 
         // Ambil pesan antara kedua user
         $messages = Chat::where(function ($q) use ($currentUser, $user) {
-            $q->where('pengirim_id', $currentUser->id)
-                ->where('penerima_id', $user->id);
-        })->orWhere(function ($q) use ($currentUser, $user) {
-            $q->where('pengirim_id', $user->id)
-                ->where('penerima_id', $currentUser->id);
+            $q->where(function ($q2) use ($currentUser, $user) {
+                $q2->where('pengirim_id', $currentUser->id)
+                    ->where('penerima_id', $user->id);
+            })->orWhere(function ($q2) use ($currentUser, $user) {
+                $q2->where('pengirim_id', $user->id)
+                    ->where('penerima_id', $currentUser->id);
+            });
         })->orderBy('created_at', 'asc')->get();
 
         // Tandai semua pesan dari user tersebut sebagai sudah dibaca

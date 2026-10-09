@@ -5,6 +5,7 @@ namespace App\Services;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx as XlsxWriter;
 
 class LaporanExportService
@@ -227,7 +228,7 @@ class LaporanExportService
     /**
      * Tempelkan gambar watermark di lapisan kedua worksheet (di balik data).
      */
-    private function applyWatermark(\PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet): void
+    private function applyWatermark(Worksheet $sheet): void
     {
         $wmPath = resource_path('watermarks/koda-suaka.png');
 

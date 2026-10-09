@@ -88,14 +88,11 @@ class AuthController extends Controller
             return $this->error('Akun Anda belum memiliki role yang valid. Hubungi administrator.', 403);
         }
 
-        // Bersihkan token lama yang sudah expired atau tidak terpakai
-        // untuk mencegah akumulasi token dan potensi unique constraint violation
+        // Hapus token lama yang sudah kedaluwarsa (expires_at < sekarang).
+        // Token yang masih aktif TIDAK dihapus agar sesi device lain tetap hidup.
         $user->tokens()
             ->where('name', 'auth_token')
-            ->where(function ($query) {
-                $query->whereNull('expires_at')
-                    ->orWhere('expires_at', '<', now());
-            })
+            ->where('expires_at', '<', now())
             ->delete();
 
         $profil = karyawan::where('user_id', $user->id)->first();
@@ -103,13 +100,21 @@ class AuthController extends Controller
         $permissions = app(PermissionService::class)->getUserPermissions($user);
 
         try {
-            $token = $user->createToken('auth_token')->plainTextToken;
+            $token = $user->createToken(
+                'auth_token',
+                ['*'],
+                now()->addMinutes((int) config('sanctum.expiration', 60 * 24 * 7))
+            )->plainTextToken;
         } catch (\Exception $e) {
             // Jika gagal membuat token (misal unique constraint violation),
             // bersihkan semua token auth_token lama dan coba lagi
             $user->tokens()->where('name', 'auth_token')->delete();
             try {
-                $token = $user->createToken('auth_token')->plainTextToken;
+                $token = $user->createToken(
+                    'auth_token',
+                    ['*'],
+                    now()->addMinutes((int) config('sanctum.expiration', 60 * 24 * 7))
+                )->plainTextToken;
             } catch (\Exception $eRetry) {
                 return $this->error('Gagal membuat sesi login. Silakan coba lagi.', 500);
             }

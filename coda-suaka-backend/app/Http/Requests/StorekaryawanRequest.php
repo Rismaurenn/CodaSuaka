@@ -6,6 +6,7 @@ use App\Models\role;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StorekaryawanRequest extends FormRequest
 {
@@ -30,7 +31,7 @@ class StorekaryawanRequest extends FormRequest
         return [
             'nama_lengkap' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:6',
+            'password' => ['required', 'string', Password::defaults()],
             'kontak' => 'nullable|string|max:20',
             'alamat' => 'nullable|string',
             // Biodata opsional
@@ -65,7 +66,7 @@ class StorekaryawanRequest extends FormRequest
             'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah terdaftar.',
             'password.required' => 'Password wajib diisi.',
-            'password.min' => 'Password minimal 6 karakter.',
+            'password.min' => 'Password minimal 8 karakter.',
             'role_id.required' => 'Role wajib dipilih.',
             'role_id.exists' => 'Role tidak valid.',
             'outlet_id.exists' => 'Outlet tidak valid.',

@@ -1,10 +1,5 @@
 package com.example.codasuaka.util
 
-import androidx.compose.foundation.clickable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
-
 /**
  * ClickHelper menyediakan utilitas untuk mencegah spam click (debouncing).
  *
@@ -31,20 +26,3 @@ object ClickHelper {
     }
 }
 
-/**
- * Custom Modifier untuk menangani klik dengan proteksi anti-spam.
- * [key] membedakan debounce antar tombol; default memakai identitas onClick
- * lambda agar tombol yang berbeda tidak saling menahan klik satu sama lain.
- */
-fun Modifier.safeClickable(
-    enabled: Boolean = true,
-    key: String? = null,
-    onClick: () -> Unit
-): Modifier = composed {
-    val debounceKey = key ?: remember(onClick) { "safeClickable-${onClick.hashCode()}" }
-    this.clickable(enabled = enabled) {
-        if (ClickHelper.canClick(debounceKey)) {
-            onClick()
-        }
-    }
-}

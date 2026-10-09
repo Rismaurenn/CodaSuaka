@@ -1,8 +1,5 @@
 package com.example.codasuaka.ui.util
 
-import java.text.NumberFormat
-import java.util.Locale
-
 /**
  * Util pemformatan angka untuk seluruh aplikasi.
  *
@@ -10,7 +7,10 @@ import java.util.Locale
  * dikonsolidasikan ke sini agar format konsisten di semua layar.
  */
 
-/** Format Rupiah: "Rp 12.345", negatif jadi "-Rp 12.345". */
+/**
+ * Fungsi Rupiah kanonik: "Rp 12.345", negatif jadi "-Rp 12.345".
+ * Seluruh layar (termasuk ApprovalKeuangan) memakai fungsi ini.
+ */
 fun formatRupiah(amount: Double): String {
     val isNegative = amount < 0
     val absStr = kotlin.math.abs(amount).toLong().toString()
@@ -30,11 +30,4 @@ fun formatRupiah(amount: Double): String {
  */
 fun formatQty(value: Double): String {
     return if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
-}
-
-/** Format Rupiah via NumberFormat Indonesia (dipakai ApprovalKeuangan dkk). */
-fun formatRupiahNumber(amount: Double): String {
-    val format = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
-    format.maximumFractionDigits = 0
-    return format.format(amount)
 }
