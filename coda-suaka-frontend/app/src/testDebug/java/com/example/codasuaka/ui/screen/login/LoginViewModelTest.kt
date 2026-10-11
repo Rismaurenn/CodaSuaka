@@ -1,11 +1,15 @@
 package com.example.codasuaka.ui.screen.login
 
+import com.example.codasuaka.data.local.PreferenceManager
 import com.example.codasuaka.domain.model.User
 import com.example.codasuaka.domain.repository.AuthRepository
 import com.example.codasuaka.domain.usecase.LoginUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.justRun
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -28,12 +32,25 @@ class LoginViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var authRepository: AuthRepository
     private lateinit var loginUseCase: LoginUseCase
+    private lateinit var preferenceManager: PreferenceManager
+
+    /**
+     * Popup privacy adalah gerbang wajib sebelum login. Test di sini fokus pada
+     * perilaku form login, jadi helper ini mengembalikan [isAccepted] = true agar
+     * popup tidak menutupi alur yang sedang diuji.
+     */
+    private fun decision(consentGivenBefore: Boolean = true): PreferenceManager =
+        mockk<PreferenceManager>().also {
+            every { it.isPrivacyAccepted() } returns consentGivenBefore
+            justRun { it.setPrivacyAccepted(any()) }
+        }
 
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         authRepository = mockk()
         loginUseCase = LoginUseCase(authRepository)
+        preferenceManager = decision()
     }
 
     @After
@@ -44,7 +61,7 @@ class LoginViewModelTest {
     @Test
     fun `initial state is default LoginUiState`() {
         // Arrange & Act
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
 
         // Assert
         val state = viewModel.uiState.value
@@ -59,7 +76,7 @@ class LoginViewModelTest {
     @Test
     fun `onEmailChange updates email state`() {
         // Arrange
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         val expectedEmail = "user@test.com"
 
         // Act
@@ -73,7 +90,7 @@ class LoginViewModelTest {
     @Test
     fun `onPasswordChange updates password state`() {
         // Arrange
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         val expectedPassword = "secret123"
 
         // Act
@@ -99,7 +116,7 @@ class LoginViewModelTest {
         )
         coEvery { authRepository.login(any(), any()) } returns Result.success(user)
 
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         viewModel.onEmailChange("owner@test.com")
         viewModel.onPasswordChange("password")
 
@@ -130,7 +147,7 @@ class LoginViewModelTest {
         )
         coEvery { authRepository.login(any(), any()) } returns Result.success(user)
 
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         viewModel.onEmailChange("karyawan@test.com")
         viewModel.onPasswordChange("password")
 
@@ -150,7 +167,7 @@ class LoginViewModelTest {
         val errorMessage = "Email atau password salah"
         coEvery { authRepository.login(any(), any()) } returns Result.failure(Exception(errorMessage))
 
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         viewModel.onEmailChange("wrong@test.com")
         viewModel.onPasswordChange("wrong")
 
@@ -169,7 +186,7 @@ class LoginViewModelTest {
     @Test
     fun `login with empty email should show validation error`() = runTest {
         // Arrange
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         viewModel.onEmailChange("")
         viewModel.onPasswordChange("somepassword")
 
@@ -186,7 +203,7 @@ class LoginViewModelTest {
     @Test
     fun `clearError resets errorMessage to null`() {
         // Arrange
-        val viewModel = LoginViewModel(loginUseCase)
+        val viewModel = LoginViewModel(loginUseCase, preferenceManager)
         viewModel.onEmailChange("")
         viewModel.onPasswordChange("somepassword")
         viewModel.login()
@@ -197,5 +214,38 @@ class LoginViewModelTest {
 
         // Assert
         assertNull("errorMessage should be null after clearError", viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `privacy popup shows when consent has not been given`() {
+        // Arrange & Act
+        val viewModel = LoginViewModel(loginUseCase, decision(consentGivenBefore = false))
+
+        // Assert
+        assertTrue("Popup privacy harus muncul saat belum ada persetujuan", viewModel.uiState.value.showPrivacyPopup)
+    }
+
+    @Test
+    fun `privacy popup stays hidden when consent was already given`() {
+        // Arrange & Act
+        val viewModel = LoginViewModel(loginUseCase, decision(consentGivenBefore = true))
+
+        // Assert
+        assertFalse("Popup privacy tidak boleh muncul bila sudah disetujui", viewModel.uiState.value.showPrivacyPopup)
+    }
+
+    @Test
+    fun `acceptPrivacyPolicy persists consent and hides popup`() {
+        // Arrange
+        val manager = decision(consentGivenBefore = false)
+        val viewModel = LoginViewModel(loginUseCase, manager)
+        assertTrue(viewModel.uiState.value.showPrivacyPopup)
+
+        // Act
+        viewModel.acceptPrivacyPolicy()
+
+        // Assert
+        assertFalse("Popup harus tertutup setelah disetujui", viewModel.uiState.value.showPrivacyPopup)
+        verify(exactly = 1) { manager.setPrivacyAccepted(true) }
     }
 }
